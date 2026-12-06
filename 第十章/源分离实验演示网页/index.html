@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NMF 音频源分离交互式实验演示 · 西北工业大学</title>
+  <style>
+    :root {
+      --nwpu-blue: #0F3D7A;
+      --nwpu-lblue: #2B6CB0;
+      --nwpu-pale: #EAF1FA;
+      --nwpu-red: #C0392B;
+      --nwpu-red-pale: #FDEDEC;
+      --nwpu-green: #1E8449;
+      --nwpu-green-pale: #EAFAF1;
+      --nwpu-gold: #B9770E;
+      --nwpu-gold-pale: #FEF9E7;
+      --slate-900: #1A2433;
+      --slate-700: #3B4A5E;
+      --slate-500: #64748B;
+      --slate-200: #E2E8F0;
+      --slate-100: #F4F7FA;
+      --white: #FFFFFF;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 2px 8px rgba(15, 61, 122, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 61, 122, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--slate-100);
+      color: var(--slate-900);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ================= Header ================= */
+    .hero {
+      background: linear-gradient(135deg, #0B2C59 0%, #0F3D7A 55%, #1D56A3 100%);
+      color: var(--white);
+      padding: 26px 24px 22px;
+      position: relative;
+      overflow: hidden;
+      border-bottom: 4px solid var(--nwpu-red);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -80px;
+      top: -80px;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 70%);
+      pointer-events: none;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .course-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 0.3px;
+    }
+
+    .hero-title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .hero-subtitle {
+      font-size: 14px;
+      opacity: 0.85;
+    }
+
+    /* ================= Experiment Switcher ================= */
+    .switcher-bar {
+      background: var(--white);
+      border-bottom: 1px solid var(--slate-200);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .switcher-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 0;
+    }
+
+    .exp-tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .exp-tab {
+      appearance: none;
+      border: 2px solid var(--slate-200);
+      background: var(--white);
+      color: var(--slate-700);
+      padding: 10px 20px;
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .exp-tab:hover {
+      border-color: var(--nwpu-lblue);
+      color: var(--nwpu-blue);
+      background: var(--nwpu-pale);
+    }
+
+    .exp-tab.active {
+      background: var(--nwpu-blue);
+      border-color: var(--nwpu-blue);
+      color: var(--white);
+      box-shadow: 0 4px 14px rgba(15, 61, 122, 0.25);
+    }
+
+    .exp-tab .tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(15, 61, 122, 0.10);
+      color: var(--nwpu-blue);
+      font-weight: 600;
+    }
+
+    .exp-tab.active .tag {
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--white);
+    }
+
+    .shortcut-hint {
+      font-size: 12.5px;
+      color: var(--slate-500);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-family: Consolas, monospace;
+      background: var(--slate-100);
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      color: var(--slate-700);
+    }
+
+    /* ================= Main Content ================= */
+    .main-wrap {
+      padding: 24px 0 48px;
+    }
+
+    .exp-panel {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .exp-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Section Header */
+    .stage-block {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--nwpu-pale);
+    }
+
+    .stage-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stage-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--nwpu-blue);
+      color: var(--white);
+      font-weight: 700;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stage-num.red { background: var(--nwpu-red); }
+    .stage-num.green { background: var(--nwpu-green); }
+
+    .stage-title {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--nwpu-blue);
+    }
+
+    .stage-pill {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--nwpu-pale);
+      color: var(--nwpu-blue);
+    }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .grid-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .sub-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 920px) {
+      .grid-2, .grid-equal, .sub-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Figure Box */
+    .fig-card {
+      background: #FAFCFF;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      text-align: center;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .fig-card:hover {
+      border-color: var(--nwpu-lblue);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .fig-card img {
+      max-width: 100%;
+      height: auto;
+      max-height: 280px;
+      object-fit: contain;
+      border-radius: 6px;
+      cursor: zoom-in;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .fig-card.tall img {
+      max-height: 360px;
+    }
+
+    .fig-caption {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--slate-700);
+      font-weight: 600;
+    }
+
+    .fig-caption .red { color: var(--nwpu-red); }
+    .fig-caption .green { color: var(--nwpu-green); }
+
+    /* Info / Note Callouts */
+    .callout {
+      margin-top: 14px;
+      padding: 12px 15px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      line-height: 1.65;
+      background: var(--nwpu-pale);
+      border-left: 4px solid var(--nwpu-blue);
+      color: var(--slate-900);
+    }
+
+    .callout.green {
+      background: var(--nwpu-green-pale);
+      border-left-color: var(--nwpu-green);
+    }
+
+    .callout.gold {
+      background: var(--nwpu-gold-pale);
+      border-left-color: var(--nwpu-gold);
+    }
+
+    .callout ul {
+      margin-left: 18px;
+      margin-top: 4px;
+    }
+
+    .callout li { margin-bottom: 3px; }
+
+    /* ================= Single Audio Player ================= */
+    .audio-card {
+      margin-top: 14px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F7FAFD 100%);
+      border: 1.5px solid #CBD8E8;
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .audio-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .play-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: var(--nwpu-blue);
+      color: var(--white);
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, background 0.15s ease;
+      box-shadow: 0 3px 10px rgba(15, 61, 122, 0.25);
+    }
+
+    .play-btn:hover { transform: scale(1.06); background: var(--nwpu-lblue); }
+    .play-btn.playing { background: var(--nwpu-red); }
+
+    .audio-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .audio-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-bottom: 6px;
+    }
+
+    .audio-time {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: var(--slate-500);
+      font-weight: 600;
+    }
+
+    .scrub {
+      width: 100%;
+      accent-color: var(--nwpu-blue);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    /* ================= A/B Compare Box ================= */
+    .ab-box {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ab-card {
+      border: 2px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      background: var(--white);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .ab-card.is-playing {
+      border-color: var(--nwpu-red);
+      box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.12);
+    }
+
+    .ab-badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+    }
+
+    .ab-badge.orig { background: var(--nwpu-pale); color: var(--nwpu-blue); }
+    .ab-badge.recon { background: var(--nwpu-green-pale); color: var(--nwpu-green); }
+
+    /* ================= Interactive 3-Track Mixer ================= */
+    .mixer-console {
+      background: #F8FAFC;
+      border: 1.5px solid #CBD8E8;
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+
+    .mixer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--slate-200);
+      margin-bottom: 14px;
+    }
+
+    .mixer-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1.5px solid var(--slate-200);
+      background: var(--white);
+      color: var(--slate-900);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { border-color: var(--nwpu-lblue); color: var(--nwpu-blue); }
+
+    .btn.primary {
+      background: var(--nwpu-blue);
+      border-color: var(--nwpu-blue);
+      color: var(--white);
+    }
+
+    .btn.primary:hover { background: var(--nwpu-lblue); }
+    .btn.primary.playing { background: var(--nwpu-red); border-color: var(--nwpu-red); }
+
+    .btn.toggle-on {
+      background: var(--nwpu-pale);
+      border-color: var(--nwpu-blue);
+      color: var(--nwpu-blue);
+    }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      border: 1px solid #CBD5E1;
+      background: var(--white);
+      color: var(--slate-700);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      background: var(--nwpu-blue);
+      color: var(--white);
+      border-color: var(--nwpu-blue);
+    }
+
+    .master-timeline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      background: var(--white);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--slate-200);
+    }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .track-row {
+      background: var(--white);
+      border: 1.5px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .track-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .track-row.active-track {
+      border-left: 5px solid var(--track-color, var(--nwpu-blue));
+    }
+
+    .track-row.muted-track {
+      opacity: 0.52;
+      background: #F8FAFC;
+    }
+
+    .track-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--slate-900);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .track-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--track-color, var(--nwpu-blue));
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .track-desc {
+      font-size: 12px;
+      color: var(--slate-500);
+      margin-top: 2px;
+    }
+
+    .track-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      border: 1.5px solid var(--slate-200);
+      background: var(--white);
+      color: var(--slate-700);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mini-btn:hover { border-color: var(--nwpu-blue); color: var(--nwpu-blue); }
+    .mini-btn.solo-on { background: var(--nwpu-gold); border-color: var(--nwpu-gold); color: var(--white); }
+    .mini-btn.mute-on { background: var(--nwpu-red); border-color: var(--nwpu-red); color: var(--white); }
+
+    .vol-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: var(--slate-500);
+      font-family: Consolas, monospace;
+    }
+
+    .vol-slider {
+      width: 78px;
+      accent-color: var(--nwpu-blue);
+      cursor: pointer;
+    }
+
+    .eq-formula {
+      margin-top: 12px;
+      padding: 8px 12px;
+      background: var(--white);
+      border: 1px dashed #94A3B8;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: center;
+      color: var(--slate-700);
+      font-family: "Cambria Math", "Times New Roman", serif;
+    }
+
+    .eq-formula .coef {
+      font-family: Consolas, monospace;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--nwpu-pale);
+      color: var(--nwpu-blue);
+    }
+
+    /* ================= Lightbox Modal ================= */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 20, 38, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox-inner {
+      max-width: 92vw;
+      max-height: 90vh;
+      text-align: center;
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 82vh;
+      border-radius: 10px;
+      background: var(--white);
+      padding: 10px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    }
+
+    .lightbox-cap {
+      color: var(--white);
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    /* ================= Footer ================= */
+    .footer {
+      text-align: center;
+      padding: 18px 20px 30px;
+      font-size: 12.5px;
+      color: var(--slate-500);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= Hero Header ================= -->
+  <header class="hero">
+    <div class="container">
+      <div class="hero-top">
+        <span class="course-badge">西北工业大学 · 航海学院 ｜ 智能信号处理与机器学习基础 · 第十讲</span>
+        <span class="course-badge">课堂交互演示 · 单通道盲源分离（K = 3）</span>
+      </div>
+      <h1 class="hero-title">非负矩阵分解（NMF）音频源分离实验演示</h1>
+      <p class="hero-subtitle">Non-negative Matrix Factorization for Single-Channel Audio Source Separation — 支持原始谱、重构谱与三层秩-1 分量实时听觉对比与多轨混音</p>
+    </div>
+  </header>
+
+  <!-- ================= Sticky Experiment Switcher ================= -->
+  <nav class="switcher-bar">
+    <div class="container switcher-inner">
+      <div class="exp-tabs" role="tablist">
+        <button class="exp-tab active" data-target="exp1" role="tab" aria-selected="true">
+          <span>🎹 实验 1：钢琴曲《Mary Had a Little Lamb》</span>
+          <span class="tag">三音符分离</span>
+        </button>
+        <button class="exp-tab" data-target="exp2" role="tab" aria-selected="false">
+          <span>🥁 实验 2：鼓 + 贝斯（Drum + Bass）</span>
+          <span class="tag">乐器盲分离</span>
+        </button>
+      </div>
+      <div class="shortcut-hint">
+        <span>提示：点击任意谱图可放大</span>
+        <span>·</span>
+        <span><span class="kbd">Esc</span> 关闭大图</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ================= Main Container ================= -->
+  <main class="container main-wrap">
+
+    <!-- =====================================================================
+         EXPERIMENT 1: PIANO
+         ===================================================================== -->
+    <section id="exp1" class="exp-panel active">
+
+      <!-- Stage 1: Input & NMF Decomposition -->
+      <div class="stage-block">
+        <div class="stage-header">
+          <div class="stage-title-group">
+            <span class="stage-num">1</span>
+            <h2 class="stage-title">原始混合音频与 NMF 分解结果（V ≈ W H）</h2>
+          </div>
+          <span class="stage-pill">实验设置：E4 / D4 / C4 三音符 ｜ 秩 K = 3 ｜ 时长 4.7s</span>
+        </div>
+
+        <div class="grid-2">
+          <!-- Left: Original Spec + Audio -->
+          <div>
+            <div class="fig-card">
+              <img src="assets/images/piano_spec_orig.png" alt="原始钢琴曲幅度谱 V" data-caption="实验 1 (a)：原始钢琴曲短时幅度谱 V（对应《玛丽有只小羊羔》前两乐句）" />
+              <div class="fig-caption">(a) 原始钢琴曲幅度谱 <b>V</b> ∈ ℝ<sub>+</sub><sup>F×T</sup></div>
+            </div>
+
+            <div class="audio-card" data-single-player="piano-orig">
+              <div class="audio-row">
+                <button class="play-btn" aria-label="播放原始钢琴曲">▶</button>
+                <div class="audio-meta">
+                  <div class="audio-label">
+                    <span>🔊 播放原始钢琴曲混合音频（V）</span>
+                    <span class="audio-time">00:00 / 00:04</span>
+                  </div>
+                  <input class="scrub" type="range" min="0" max="100" value="0" step="0.1" />
+                </div>
+              </div>
+              <audio preload="auto" src="assets/audio/piano_orig.wav"></audio>
+            </div>
+          </div>
+
+          <!-- Right: W and H -->
+          <div>
+            <div class="sub-grid-2">
+              <div class="fig-card">
+                <img src="assets/images/piano_basis_W.png" alt="钢琴曲基矩阵 W" data-caption="实验 1 (b)：基矩阵 W（频率 vs 基序号）——提取出 3 列梳状谐波谱" />
+                <div class="fig-caption"><span class="red">(b) 基矩阵 <b>W</b>（静态谐波音高模板）</span></div>
+              </div>
+              <div class="fig-card">
+                <img src="assets/images/piano_act_H.png" alt="钢琴曲激活矩阵 H" data-caption="实验 1 (c)：激活矩阵 H（激活强度 vs 时间）——复现 E-D-C-D-E-E-E 击弦节奏" />
+                <div class="fig-caption"><span class="green">(c) 激活矩阵 <b>H</b>（击键时刻与衰减包络）</span></div>
+              </div>
+            </div>
+
+            <div class="callout">
+              <b>课堂讲解要点：</b>
+              <ul>
+                <li><b>基矩阵 W（中图）</b>：每一列都是清晰的梳状谐波结构，对应三个琴键（E4、D4、C4）的基频及其整数倍泛音；</li>
+                <li><b>激活矩阵 H（右图）</b>：每次钢琴击键都呈现“瞬时陡升 + 指数衰减”的包络，无需乐理先验即可自动恢复乐谱节拍（E-D-C-D-E-E-E）！</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 2: Original vs Reconstructed A/B Comparison -->
+      <div class="stage-block">
+        <div class="stage-header">
+          <div class="stage-title-group">
+            <span class="stage-num red">2</span>
+            <h2 class="stage-title">A/B 听觉对比：原始音频 V vs 秩-3 重构音频 W H</h2>
+          </div>
+          <span class="stage-pill">验证低秩近似保真度与降噪效果</span>
+        </div>
+
+        <div class="grid-equal">
+          <div class="fig-card tall">
+            <img src="assets/images/piano_recon.png" alt="钢琴曲原始与重构语谱图对比" data-caption="实验 1：原始语谱图 V（上）与 NMF 秩-3 重构谱 W H（下）对比" />
+            <div class="fig-caption">原始语谱图 <b>V</b>（上）与秩-3 重构谱 <b>V̂ = W H</b>（下）</div>
+          </div>
+
+          <div class="ab-box">
+            <div class="ab-card" data-single-player="piano-ab-orig">
+              <div class="audio-row">
+                <button class="play-btn" aria-label="播放原始音频">▶</button>
+                <div class="audio-meta">
+                  <div class="audio-label">
+                    <span><span class="ab-badge orig">A · 原始</span> 原始录音波形 x(t)</span>
+                    <span class="audio-time">00:00 / 00:04</span>
+                  </div>
+                  <input class="scrub" type="range" min="0" max="100" value="0" step="0.1" />
+                </div>
+              </div>
+              <audio preload="auto" src="assets/audio/piano_orig.wav"></audio>
+            </div>
+
+            <div class="ab-card" data-single-player="piano-ab-recon">
+              <div class="audio-row">
+                <button class="play-btn" aria-label="播放重构音频">▶</button>
+                <div class="audio-meta">
+                  <div class="audio-label">
+                    <span><span class="ab-badge recon">B · 重构</span> NMF 秩-3 重构波形（W H + ISTFT）</span>
+                    <span class="audio-time">00:00 / 00:04</span>
+                  </div>
+                  <input class="scrub" type="range" min="0" max="100" value="0" step="0.1" />
+                </div>
+              </div>
+              <audio preload="auto" src="assets/audio/piano_recon.wav"></audio>
+            </div>
+
+            <div class="callout green">
+              <b>听觉观察：</b>仅使用 <b>K = 3</b> 个非负基向量即可高保真重构整段钢琴旋律的音高与节奏，同时自然滤除了原始录音中的部分高频背景底噪。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 3: Interactive 3-Layer Mixer -->
+      <div class="stage-block">
+        <div class="stage-header">
+          <div class="stage-title-group">
+            <span class="stage-num green">3</span>
+            <h2 class="stage-title">互动多轨控制台：三音高秩-1 分量独立分离与实时合奏</h2>
+          </div>
+          <span class="stage-pill">点击 Solo 独奏单一音符 ｜ 拖动滑块实时体验纯加性叠加</span>
+        </div>
+
+        <div class="grid-equal">
+          <div class="fig-card tall">
+            <img src="assets/images/piano_layers.png" alt="钢琴曲三层秩-1分量语谱图" data-caption="实验 1：各秩-1 分量 w_k h_k^T（k = 1, 2, 3）分离出的单一音高语谱图" />
+            <div class="fig-caption">三个秩-1 分量 <b>w<sub>k</sub> h<sub>k</sub><sup>T</sup></b>（k = 1, 2, 3）分别对应独立音高声轨</div>
+          </div>
+
+          <div class="mixer-console" data-mixer="piano">
+            <div class="mixer-top">
+              <div class="mixer-controls">
+                <button class="btn primary js-mixer-play">▶ 同步播放三轨</button>
+                <button class="btn js-mixer-reset">↺ 重置</button>
+                <button class="btn js-mixer-loop">🔁 循环：关</button>
+              </div>
+              <span class="audio-time js-mixer-time">00:00 / 00:04</span>
+            </div>
+
+            <div class="preset-bar">
+              <button class="preset-btn" data-preset="all">全部合奏 (1+2+3)</button>
+              <button class="preset-btn" data-preset="s1">只听 Layer 1</button>
+              <button class="preset-btn" data-preset="s2">只听 Layer 2</button>
+              <button class="preset-btn" data-preset="s3">只听 Layer 3</button>
+            </div>
+
+            <div class="master-timeline">
+              <span style="font-size:12px;font-weight:700;color:#0F3D7A;white-space:nowrap;">进度</span>
+              <input class="scrub js-mixer-scrub" type="range" min="0" max="100" value="0" step="0.1" />
+            </div>
+
+            <div class="track-list">
+              <div class="track-row active-track" style="--track-color:#2B6CB0;" data-track="0">
+                <div>
+                  <div class="track-title"><span class="track-dot"></span>Layer 1（w₁ h₁ᵀ · 单一音高声轨 1）</div>
+                  <div class="track-desc">仅包含第 1 个基向量对应的琴键音高发声片段</div>
+                </div>
+                <div class="track-actions">
+                  <button class="mini-btn js-solo">Solo 独奏</button>
+                  <button class="mini-btn js-mute">静音</button>
+                  <label class="vol-wrap">
+                    <input class="vol-slider js-vol" type="range" min="0" max="1" step="0.05" value="1" />
+                    <span class="js-vol-txt">100%</span>
+                  </label>
+                </div>
+                <audio preload="auto" src="assets/audio/piano_layer1.wav"></audio>
+              </div>
+
+              <div class="track-row active-track" style="--track-color:#C0392B;" data-track="1">
+                <div>
+                  <div class="track-title"><span class="track-dot"></span>Layer 2（w₂ h₂ᵀ · 单一音高声轨 2）</div>
+                  <div class="track-desc">仅包含第 2 个基向量对应的琴键音高发声片段</div>
+                </div>
+                <div class="track-actions">
+                  <button class="mini-btn js-solo">Solo 独奏</button>
+                  <button class="mini-btn js-mute">静音</button>
+                  <label class="vol-wrap">
+                    <input class="vol-slider js-vol" type="range" min="0" max="1" step="0.05" value="1" />
+                    <span class="js-vol-txt">100%</span>
+                  </label>
+                </div>
+                <audio preload="auto" src="assets/audio/piano_layer2.wav"></audio>
+              </div>
+
+              <div class="track-row active-track" style="--track-color:#1E8449;" data-track="2">
+                <div>
+                  <div class="track-title"><span class="track-dot"></span>Layer 3（w₃ h₃ᵀ · 单一音高声轨 3）</div>
+                  <div class="track-desc">仅包含第 3 个基向量对应的琴键音高发声片段</div>
+                </div>
+                <div class="track-actions">
+                  <button class="mini-btn js-solo">Solo 独奏</button>
+                  <button class="mini-btn js-mute">静音</button>
+                  <label class="vol-wrap">
+                    <input class="vol-slider js-vol" type="range" min="0" max="1" step="0.05" value="1" />
+                    <span class="js-vol-txt">100%</span>
+                  </label>
+                </div>
+                <audio preload="auto" src="assets/audio/piano_layer3.wav"></audio>
+              </div>
+            </div>
+
+            <div class="eq-formula">
+              当前实时合成：<b>V̂</b> =
+              <span class="coef js-coef-0">1.00</span>·<b>w</b><sub>1</sub><b>h</b><sub>1</sub><sup>T</sup> +
+              <span class="coef js-coef-1">1.00</span>·<b>w</b><sub>2</sub><b>h</b><sub>2</sub><sup>T</sup> +
+              <span class="coef js-coef-2">1.00</span>·<b>w</b><sub>3</sub><b>h</b><sub>3</sub><sup>T</sup>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =====================================================================
+         EXPERIMENT 2: DRUM + BASS
+         ===================================================================== -->
+    <section id="exp2" class="exp-panel">
+
+      <!-- Stage 1: Input & NMF Decomposition -->
+      <div class="stage-block">
+        <div class="stage-header">
+          <div class="stage-title-group">
+            <span class="stage-num">1</span>
+            <h2 class="stage-title">原始鼓 + 贝斯混合音频与 NMF 分解结果（V ≈ W H）</h2>
+          </div>
+          <span class="stage-pill">实验设置：打击乐 + 低音旋律乐 ｜ 秩 K = 3 ｜ 时长 4.8s</span>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="fig-card">
+              <img src="assets/images/drumbass_spec_orig.png" alt="鼓+贝斯混合时频谱 V" data-caption="实验 2 (a)：鼓 + 贝斯混合音乐时频谱 V（竖直亮线为鼓声，底部水平亮带为贝斯）" />
+              <div class="fig-caption">(a) 鼓 + 贝斯混合音乐时频谱 <b>V</b> ∈ ℝ<sub>+</sub><sup>F×T</sup></div>
+            </div>
+
+            <div class="audio-card" data-single-player="db-orig">
+              <div class="audio-row">
+                <button class="play-btn" aria-label="播放鼓与贝斯混合音频">▶</button>
+                <div class="audio-meta">
+                  <div class="audio-label">
+                    <span>🔊 播放原始鼓 + 贝斯混合音频（V）</span>
+                    <span class="audio-time">00:00 / 00:04</span>
+                  </div>
+                  <input class="scrub" type="range" min="0" max="100" value="0" step="0.1" />
+                </div>
+              </div>
+              <audio preload="auto" src="assets/audio/drumbass_orig.wav"></audio>
+            </div>
+          </div>
+
+          <div>
+            <div class="sub-grid-2">
+              <div class="fig-card">
+                <img src="assets/images/drumbass_basis_W.png" alt="鼓+贝斯基矩阵 W" data-caption="实验 2 (b)：基矩阵 W——基 1/2 集中于低频窄带，基 3 覆盖 0~8000 Hz 宽带噪声谱" />
+                <div class="fig-caption"><span class="red">(b) 基矩阵 <b>W</b>（窄带低音 vs 宽带打击）</span></div>
+              </div>
+              <div class="fig-card">
+                <img src="assets/images/drumbass_act_H.png" alt="鼓+贝斯激活矩阵 H" data-caption="实验 2 (c)：激活矩阵 H——分别刻画贝斯旋律与鼓点节拍" />
+                <div class="fig-caption"><span class="green">(c) 激活矩阵 <b>H</b>（持续旋律 vs 瞬态脉冲）</span></div>
+              </div>
+            </div>
+
+            <div class="callout gold">
+              <b>打击乐与旋律乐的时频对偶性：</b>
+              <ul>
+                <li><b>鼓声（打击乐）</b>：军鼓/踩镲在频域呈宽带涂抹（竖直亮线，覆盖 0~8000 Hz），底鼓在时域呈短促低频重拍脉冲；</li>
+                <li><b>贝斯（旋律乐）</b>：频域集中于低频窄带（底部水平亮带），时域持续发声形成连贯低音旋律。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 2: Original vs Reconstructed A/B Comparison -->
+      <div class="stage-block">
+        <div class="stage-header">
+          <div class="stage-title-group">
+            <span class="stage-num red">2</span>
+            <h2 class="stage-title">A/B 听觉对比：原始混合 V vs 秩-3 重构 W H</h2>
+          </div>
+          <span class="stage-pill">检验复杂节奏 + 低音伴奏的低秩表征能力</span>
+        </div>
+
+        <div class="grid-equal">
+          <div class="fig-card tall">
+            <img src="assets/images/drumbass_recon.png" alt="鼓+贝斯原始与重构语谱图对比" data-caption="实验 2：原始混合谱 V（上）与 NMF 秩-3 重构谱 W H（下）对比" />
+            <div class="fig-caption">原始混合谱 <b>V</b>（上）与 NMF 重构谱 <b>V̂ = W H</b>（下）</div>
+          </div>
+
+          <div class="ab-box">
+            <div class="ab-card" data-single-player="db-ab-orig">
+              <div class="audio-row">
+                <button class="play-btn" aria-label="播放原始鼓+贝斯">▶</button>
+                <div class="audio-meta">
+                  <div class="audio-label">
+                    <span><span class="ab-badge orig">A · 原始</span> 原始鼓 + 贝斯混合波形 x(t)</span>
+                    <span class="audio-time">00:00 / 00:04</span>
+                  </div>
+                  <input class="scrub" type="range" min="0" max="100" value="0" step="0.1" />
+                </div>
+              </div>
+              <audio preload="auto" src="assets/audio/drumbass_orig.wav"></audio>
+            </div>
+
+            <div class="ab-card" data-single-player="db-ab-recon">
+              <div class="audio-row">
+                <button class="play-btn" aria-label="播放重构鼓+贝斯">▶</button>
+                <div class="audio-meta">
+                  <div class="audio-label">
+                    <span><span class="ab-badge recon">B · 重构</span> NMF 秩-3 重构波形（W H + ISTFT）</span>
+                    <span class="audio-time">00:00 / 00:04</span>
+                  </div>
+                  <input class="scrub" type="range" min="0" max="100" value="0" step="0.1" />
+                </div>
+              </div>
+              <audio preload="auto" src="assets/audio/drumbass_recon.wav"></audio>
+            </div>
+
+            <div class="callout green">
+              <b>听觉观察：</b>秩-3 重构谱完整保留了低频贝斯的节奏起伏与高频军鼓/踩镲的打击质感，为下一步分轨分离奠定基础。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 3: Interactive 3-Layer Mixer -->
+      <div class="stage-block">
+        <div class="stage-header">
+          <div class="stage-title-group">
+            <span class="stage-num green">3</span>
+            <h2 class="stage-title">互动多轨控制台：贝斯 / 军鼓踩镲 / 底鼓 盲分离实演</h2>
+          </div>
+          <span class="stage-pill">一键体验“只留贝斯”“只听鼓组”“去军鼓”等实时分离效果</span>
+        </div>
+
+        <div class="grid-equal">
+          <div class="fig-card tall">
+            <img src="assets/images/drumbass_layers.png" alt="鼓+贝斯三层分离语谱图" data-caption="实验 2：三个基向量分别重构的独立声源层（Layer 1 贝斯、Layer 2 军鼓/踩镲、Layer 3 底鼓）" />
+            <div class="fig-caption">三层独立声源谱：<b>Layer 1</b>（贝斯）、<b>Layer 2</b>（军鼓/踩镲）、<b>Layer 3</b>（底鼓）</div>
+          </div>
+
+          <div class="mixer-console" data-mixer="drumbass">
+            <div class="mixer-top">
+              <div class="mixer-controls">
+                <button class="btn primary js-mixer-play">▶ 同步播放三轨</button>
+                <button class="btn js-mixer-reset">↺ 重置</button>
+                <button class="btn js-mixer-loop">🔁 循环：关</button>
+              </div>
+              <span class="audio-time js-mixer-time">00:00 / 00:04</span>
+            </div>
+
+            <div class="preset-bar">
+              <button class="preset-btn" data-preset="all">全部合奏</button>
+              <button class="preset-btn" data-preset="s1">🎸 只听贝斯 (L1)</button>
+              <button class="preset-btn" data-preset="s2">🥁 只听军鼓/踩镲 (L2)</button>
+              <button class="preset-btn" data-preset="s3">💥 只听底鼓 (L3)</button>
+              <button class="preset-btn" data-preset="drums">仅鼓组 (L2+L3)</button>
+            </div>
+
+            <div class="master-timeline">
+              <span style="font-size:12px;font-weight:700;color:#0F3D7A;white-space:nowrap;">进度</span>
+              <input class="scrub js-mixer-scrub" type="range" min="0" max="100" value="0" step="0.1" />
+            </div>
+
+            <div class="track-list">
+              <div class="track-row active-track" style="--track-color:#2B6CB0;" data-track="0">
+                <div>
+                  <div class="track-title"><span class="track-dot"></span>Layer 1 · 低频贝斯旋律线（w₁ h₁ᵀ）</div>
+                  <div class="track-desc">能量集中在低频窄带，连续流畅的低音旋律线条</div>
+                </div>
+                <div class="track-actions">
+                  <button class="mini-btn js-solo">Solo 独奏</button>
+                  <button class="mini-btn js-mute">静音</button>
+                  <label class="vol-wrap">
+                    <input class="vol-slider js-vol" type="range" min="0" max="1" step="0.05" value="1" />
+                    <span class="js-vol-txt">100%</span>
+                  </label>
+                </div>
+                <audio preload="auto" src="assets/audio/drumbass_layer1.wav"></audio>
+              </div>
+
+              <div class="track-row active-track" style="--track-color:#C0392B;" data-track="1">
+                <div>
+                  <div class="track-title"><span class="track-dot"></span>Layer 2 · 高频军鼓 / 踩镲节拍（w₂ h₂ᵀ）</div>
+                  <div class="track-desc">全频带竖直条纹状瞬态噪声，周期性清脆打击节拍</div>
+                </div>
+                <div class="track-actions">
+                  <button class="mini-btn js-solo">Solo 独奏</button>
+                  <button class="mini-btn js-mute">静音</button>
+                  <label class="vol-wrap">
+                    <input class="vol-slider js-vol" type="range" min="0" max="1" step="0.05" value="1" />
+                    <span class="js-vol-txt">100%</span>
+                  </label>
+                </div>
+                <audio preload="auto" src="assets/audio/drumbass_layer2.wav"></audio>
+              </div>
+
+              <div class="track-row active-track" style="--track-color:#B9770E;" data-track="2">
+                <div>
+                  <div class="track-title"><span class="track-dot"></span>Layer 3 · 低频底鼓脉冲（w₃ h₃ᵀ）</div>
+                  <div class="track-desc">强有力、短促的低频底鼓（Kick Drum）重拍脉冲</div>
+                </div>
+                <div class="track-actions">
+                  <button class="mini-btn js-solo">Solo 独奏</button>
+                  <button class="mini-btn js-mute">静音</button>
+                  <label class="vol-wrap">
+                    <input class="vol-slider js-vol" type="range" min="0" max="1" step="0.05" value="1" />
+                    <span class="js-vol-txt">100%</span>
+                  </label>
+                </div>
+                <audio preload="auto" src="assets/audio/drumbass_layer3.wav"></audio>
+              </div>
+            </div>
+
+            <div class="eq-formula">
+              当前实时合成：<b>V̂</b> =
+              <span class="coef js-coef-0">1.00</span>·<b>w</b><sub>1</sub><b>h</b><sub>1</sub><sup>T</sup> +
+              <span class="coef js-coef-1">1.00</span>·<b>w</b><sub>2</sub><b>h</b><sub>2</sub><sup>T</sup> +
+              <span class="coef js-coef-2">1.00</span>·<b>w</b><sub>3</sub><b>h</b><sub>3</sub><sup>T</sup>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    西北工业大学航海学院 · 《智能信号处理与机器学习基础》第十讲：非负矩阵分解与音频源分离 · 离线静态教学演示页
+  </footer>
+
+  <!-- ================= Lightbox Modal ================= -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" src="" alt="" />
+      <div class="lightbox-cap" id="lightbox-cap"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const fmtTime = (sec) => {
+        if (!isFinite(sec) || sec < 0) return "00:00";
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+      };
+
+      const stopCallbacks = [];
+      function stopAllAudio(exceptId) {
+        stopCallbacks.forEach((fn) => fn(exceptId));
+      }
+
+      /* ---------------- Experiment Tab Switching ---------------- */
+      const tabs = document.querySelectorAll(".exp-tab");
+      const panels = document.querySelectorAll(".exp-panel");
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          stopAllAudio(null);
+          tabs.forEach((t) => {
+            t.classList.remove("active");
+            t.setAttribute("aria-selected", "false");
+          });
+          panels.forEach((p) => p.classList.remove("active"));
+          tab.classList.add("active");
+          tab.setAttribute("aria-selected", "true");
+          document.getElementById(tab.dataset.target).classList.add("active");
+        });
+      });
+
+      /* ---------------- Single Audio Players ---------------- */
+      document.querySelectorAll("[data-single-player]").forEach((card) => {
+        const id = card.dataset.singlePlayer;
+        const audio = card.querySelector("audio");
+        const btn = card.querySelector(".play-btn");
+        const scrub = card.querySelector(".scrub");
+        const timeEl = card.querySelector(".audio-time");
+
+        function updateUI() {
+          const cur = audio.currentTime || 0;
+          const dur = audio.duration || 0;
+          timeEl.textContent = fmtTime(cur) + " / " + fmtTime(dur);
+          if (dur > 0) scrub.value = (cur / dur) * 100;
+        }
+
+        function pauseSelf() {
+          audio.pause();
+          btn.textContent = "▶";
+          btn.classList.remove("playing");
+          card.classList.remove("is-playing");
+        }
+
+        stopCallbacks.push((exceptId) => {
+          if (exceptId !== id) pauseSelf();
+        });
+
+        btn.addEventListener("click", () => {
+          if (audio.paused) {
+            stopAllAudio(id);
+            audio.play();
+            btn.textContent = "❚❚";
+            btn.classList.add("playing");
+            card.classList.add("is-playing");
+          } else {
+            pauseSelf();
+          }
+        });
+
+        scrub.addEventListener("input", () => {
+          if (audio.duration) {
+            audio.currentTime = (parseFloat(scrub.value) / 100) * audio.duration;
+            updateUI();
+          }
+        });
+
+        audio.addEventListener("loadedmetadata", updateUI);
+        audio.addEventListener("timeupdate", updateUI);
+        audio.addEventListener("ended", () => {
+          pauseSelf();
+          audio.currentTime = 0;
+          updateUI();
+        });
+      });
+
+      /* ---------------- Multi-Track Synchronized Mixers ---------------- */
+      document.querySelectorAll("[data-mixer]").forEach((box) => {
+        const id = "mixer-" + box.dataset.mixer;
+        const playBtn = box.querySelector(".js-mixer-play");
+        const resetBtn = box.querySelector(".js-mixer-reset");
+        const loopBtn = box.querySelector(".js-mixer-loop");
+        const scrub = box.querySelector(".js-mixer-scrub");
+        const timeEl = box.querySelector(".js-mixer-time");
+        const rows = Array.from(box.querySelectorAll(".track-row"));
+        const audios = rows.map((r) => r.querySelector("audio"));
+
+        const state = {
+          playing: false,
+          loop: false,
+          soloIndex: -1,
+          tracks: rows.map(() => ({ vol: 1.0, muted: false }))
+        };
+
+        function applyGains() {
+          rows.forEach((row, idx) => {
+            const t = state.tracks[idx];
+            const soloBtn = row.querySelector(".js-solo");
+            const muteBtn = row.querySelector(".js-mute");
+            const volSlider = row.querySelector(".js-vol");
+            const volTxt = row.querySelector(".js-vol-txt");
+            const coefEl = box.querySelector(".js-coef-" + idx);
+
+            const audible = state.soloIndex >= 0 ? idx === state.soloIndex : !t.muted;
+            const effVol = audible ? t.vol : 0;
+
+            audios[idx].volume = effVol;
+            audios[idx].muted = !audible;
+
+            soloBtn.classList.toggle("solo-on", state.soloIndex === idx);
+            muteBtn.classList.toggle("mute-on", t.muted);
+            row.classList.toggle("muted-track", !audible);
+            volSlider.value = t.vol;
+            volTxt.textContent = Math.round(t.vol * 100) + "%";
+            if (coefEl) coefEl.textContent = effVol.toFixed(2);
+          });
+        }
+
+        function pauseMixer() {
+          state.playing = false;
+          audios.forEach((a) => a.pause());
+          playBtn.textContent = "▶ 同步播放三轨";
+          playBtn.classList.remove("playing");
+        }
+
+        function playMixer() {
+          stopAllAudio(id);
+          const t0 = audios[0].currentTime || 0;
+          audios.forEach((a) => {
+            if (Math.abs((a.currentTime || 0) - t0) > 0.04) {
+              a.currentTime = t0;
+            }
+          });
+          applyGains();
+          Promise.all(audios.map((a) => a.play())).catch(() => {});
+          state.playing = true;
+          playBtn.textContent = "❚❚ 暂停播放";
+          playBtn.classList.add("playing");
+        }
+
+        stopCallbacks.push((exceptId) => {
+          if (exceptId !== id && state.playing) pauseMixer();
+        });
+
+        playBtn.addEventListener("click", () => {
+          if (state.playing) pauseMixer();
+          else playMixer();
+        });
+
+        resetBtn.addEventListener("click", () => {
+          pauseMixer();
+          audios.forEach((a) => { a.currentTime = 0; });
+          state.soloIndex = -1;
+          state.tracks.forEach((t) => { t.vol = 1.0; t.muted = false; });
+          applyGains();
+          updateMixerTime();
+        });
+
+        loopBtn.addEventListener("click", () => {
+          state.loop = !state.loop;
+          audios.forEach((a) => { a.loop = state.loop; });
+          loopBtn.textContent = state.loop ? "🔁 循环：开" : "🔁 循环：关";
+          loopBtn.classList.toggle("toggle-on", state.loop);
+        });
+
+        rows.forEach((row, idx) => {
+          row.querySelector(".js-solo").addEventListener("click", () => {
+            state.soloIndex = state.soloIndex === idx ? -1 : idx;
+            applyGains();
+            if (!state.playing) playMixer();
+          });
+
+          row.querySelector(".js-mute").addEventListener("click", () => {
+            state.tracks[idx].muted = !state.tracks[idx].muted;
+            if (state.soloIndex === idx && state.tracks[idx].muted) {
+              state.soloIndex = -1;
+            }
+            applyGains();
+          });
+
+          row.querySelector(".js-vol").addEventListener("input", (e) => {
+            state.tracks[idx].vol = parseFloat(e.target.value);
+            if (state.tracks[idx].vol > 0 && state.tracks[idx].muted) {
+              state.tracks[idx].muted = false;
+            }
+            applyGains();
+          });
+        });
+
+        box.querySelectorAll("[data-preset]").forEach((pbtn) => {
+          pbtn.addEventListener("click", () => {
+            const p = pbtn.dataset.preset;
+            state.soloIndex = -1;
+            state.tracks.forEach((t) => { t.vol = 1.0; t.muted = false; });
+            if (p === "s1") state.soloIndex = 0;
+            else if (p === "s2") state.soloIndex = 1;
+            else if (p === "s3") state.soloIndex = 2;
+            else if (p === "drums") {
+              state.tracks[0].muted = true;
+            }
+            applyGains();
+            if (!state.playing) playMixer();
+          });
+        });
+
+        function updateMixerTime() {
+          const cur = audios[0].currentTime || 0;
+          const dur = audios[0].duration || 0;
+          timeEl.textContent = fmtTime(cur) + " / " + fmtTime(dur);
+          if (dur > 0) scrub.value = (cur / dur) * 100;
+        }
+
+        scrub.addEventListener("input", () => {
+          const dur = audios[0].duration || 0;
+          if (dur > 0) {
+            const target = (parseFloat(scrub.value) / 100) * dur;
+            audios.forEach((a) => { a.currentTime = target; });
+            updateMixerTime();
+          }
+        });
+
+        audios[0].addEventListener("loadedmetadata", updateMixerTime);
+        audios[0].addEventListener("timeupdate", updateMixerTime);
+        audios[0].addEventListener("ended", () => {
+          if (!state.loop) {
+            pauseMixer();
+            audios.forEach((a) => { a.currentTime = 0; });
+            updateMixerTime();
+          }
+        });
+
+        applyGains();
+      });
+
+      /* ---------------- Image Lightbox ---------------- */
+      const lightbox = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lightbox-img");
+      const lbCap = document.getElementById("lightbox-cap");
+
+      document.querySelectorAll(".fig-card img").forEach((img) => {
+        img.addEventListener("click", () => {
+          lbImg.src = img.src;
+          lbImg.alt = img.alt;
+          lbCap.textContent = img.dataset.caption || img.alt;
+          lightbox.classList.add("open");
+        });
+      });
+
+      lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") lightbox.classList.remove("open");
+      });
+    })();
+  </script>
+</body>
+</html>
