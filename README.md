@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](./LICENSE)
 [![课时](https://img.shields.io/badge/课时-16%20次-blue.svg?style=flat-square)](#上课日期安排)
 [![校区](https://img.shields.io/badge/校区-长安-orange.svg?style=flat-square)](#课程信息)
-[![更新](https://img.shields.io/badge/最近更新-2026--12--01-lightgrey.svg?style=flat-square)](#更新日志)
+[![更新](https://img.shields.io/badge/最近更新-2026--12--06-lightgrey.svg?style=flat-square)](#更新日志)
 
 </div>
 
@@ -77,6 +77,7 @@
 | 第七章 | [第七讲-等式约束优化](./第七章/第七讲-等式约束优化.pdf) | 课件 PDF |
 | 第八章 | [第八讲-主成分分析与数据降维](./第八章/第八讲-主成分分析与数据降维.pdf) | 课件 PDF |
 | 第九章 | [第九讲-正则化优化](./第九章/第九讲-正则化优化.pdf) | 课件 PDF |
+| 第十章 | [第十讲-非负矩阵分解与音频源分离](./第十章/第十讲-非负矩阵分解与音频源分离.pdf) | 课件 PDF |
 
 资料随课程进度持续更新。
 
@@ -115,6 +116,7 @@ git pull
 
 | 日期 | 更新内容 |
 | :--- | :--- |
+| 2026-12-06 | 发布第十讲课件（非负矩阵分解与音频源分离，44 页） |
 | 2026-12-01 | 发布第九章课件（正则化优化，60 页） |
 | 2026-11-29 | 发布第八章课件（主成分分析与数据降维，45 页） |
 | 2026-11-22 | 新增第五章语音增强算法交互演示、第六章 K-Means 迭代动画演示 |
