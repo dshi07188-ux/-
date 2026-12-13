@@ -10,7 +10,7 @@
 [![课时](https://img.shields.io/badge/课时-16%20次-blue.svg?style=flat-square)](#上课日期安排)
 [![校区](https://img.shields.io/badge/校区-长安-orange.svg?style=flat-square)](#课程信息)
 [![期末考试](https://img.shields.io/badge/期末考试-2026--12--26%20周六-red.svg?style=flat-square)](#重要通知最后一次课调整为期末考试)
-[![更新](https://img.shields.io/badge/最近更新-2026--12--10-lightgrey.svg?style=flat-square)](#更新日志)
+[![更新](https://img.shields.io/badge/最近更新-2026--12--13-lightgrey.svg?style=flat-square)](#更新日志)
 
 </div>
 
@@ -101,6 +101,9 @@
 | 第十章 | [第十讲-非负矩阵分解与音频源分离](./第十章/第十讲-非负矩阵分解与音频源分离.pdf) | 课件 PDF |
 | 第十章 | [NMF 音频源分离交互式实验演示](./第十章/源分离实验演示网页/index.html) | 离线网页 Demo（含音频与频谱图素材） |
 | 第十一章 | [第十一讲-高光谱图像分析](./第十一章/第十一讲-高光谱图像分析.pdf) | 课件 PDF |
+| 第十二章 | [第十二讲-深度神经网络](./第十二章/第十二讲-深度神经网络.pdf) | 课件 PDF |
+| 第十二章 | [前向与反向传播动画](./第十二章/Part03_传播动画网页/Part03_前向与反向传播动画.html) | 离线网页 Demo |
+| 第十二章 | [第 61 页 CNN 工作过程逐步讲解](./第十二章/第61页_CNN逐步讲解网页/第61页_CNN逐步讲解.html) | 离线网页 Demo |
 
 资料随课程进度持续更新。
 
@@ -125,6 +128,7 @@ git clone https://github.com/dshi07188-ux/-.git
 - 单文件 Demo（`image_convolution_offline.html`、`kmeans_demo.html`）：单独下载即可。
 - 语音增强算法 Demo：需保留整个 `第五章/语音增强算法Demo/` 目录，其中 `index.html` 与 `audio/` 文件夹必须放在同一级，否则音频无法加载。
 - 源分离实验 Demo：需保留整个 `第十章/源分离实验演示网页/` 目录，`index.html` 与 `assets/audio/`、`assets/images/` 的相对路径不能改动，否则音频和频谱图无法加载。
+- 第十二章两个 Demo（传播动画 / CNN 讲解）：仓库内提供**单文件版**（`Part03_前向与反向传播动画.html`、`第61页_CNN逐步讲解.html`，校徽样式已内嵌，单独下载即可双击打开）和 `dist/` 源码版（配套 `README.md`、`check-model.cjs`、`build-offline.cjs`）。学生直接用单文件版即可。
 
 **3. 同步最新资料**
 
@@ -140,6 +144,7 @@ git pull
 
 | 日期 | 更新内容 |
 | :--- | :--- |
+| 2026-12-13 | 发布第十二讲课件（深度神经网络，75 页，压缩至 6.9 MB）及两个离线交互 Demo（前向/反向传播动画、第 61 页 CNN 逐步讲解） |
 | 2026-12-10 | 发布第十一讲课件（高光谱图像分析，63 页，压缩至 9.0 MB） |
 | 2026-12-10 | **重要：最后一次课（期末考试）调整为 2026-12-26（周六）第 5~6 节（中午），长安校区 教西 D-101** |
 | 2026-12-06 | 新增第十章 NMF 音频源分离交互式实验演示网页 |

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="配套 Part 03 的神经网络交互课堂：用动画和真实计算理解前向传播、敏感度、反向传播与梯度下降。">
+  <meta name="theme-color" content="#0F3D7A">
+  <title>西北工业大学 · 网络训练与反向传播 · Part 03</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="nwpu-theme.css">
+  <script src="model.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="#top" aria-label="西北工业大学，回到顶部"><img class="nwpu-lockup" src="assets/nwpu_lockup_white.png" alt="西北工业大学 Northwestern Polytechnical University"><span class="brand-course">智能信号处理与机器学习基础<small>第十二章 · 深度神经网络</small></span></a><div class="header-right"><div class="institution-meta"><strong>U03M11355.01</strong><span>西北工业大学航海学院</span></div><span class="course-tag">PART 03</span><button id="fullscreen" class="subtle">课堂全屏</button></div></header>
+<main id="top">
+  <section class="intro"><div class="intro-copy"><p class="eyebrow">PART 03 · 交互讲授</p><h1>网络训练与<span>反向传播</span></h1><p class="english-subtitle" lang="en">Training and Backpropagation</p><p class="lead">跟随信号向前，沿着梯度向后。逐层看清一次学习的计算过程。</p><div class="lecturer"><strong>主讲：石栋元</strong><span>2–3–2–1 网络 · 前向传播 · 反向传播 · 梯度下降</span></div></div><div class="nwpu-hero-emblem"><div class="emblem-rings"><img src="assets/nwpu_round_blue_trans.png" alt="西北工业大学校徽"></div><span>公　诚　勇　毅</span></div></section>
+
+  <div class="phase-tabs" role="group" aria-label="跳转传播阶段"><button class="phase-tab active" data-jump="0"><span class="phase-line blue"></span>前向传播<small>计算预测</small></button><button class="phase-tab" data-jump="5"><span class="phase-line orange"></span>反向传播<small>计算敏感度</small></button><button class="phase-tab" data-jump="8"><span class="phase-line green"></span>参数更新<small>完成一次学习</small></button></div>
+
+  <section class="lab-grid" aria-label="传播动画实验">
+    <div class="visual-panel panel">
+      <div class="panel-heading"><div><p class="eyebrow">网络中的这一刻</p><h2 id="stage-title">准备输入</h2></div><div class="legend"><span class="legend-dot blue"></span>信号<span class="legend-dot orange"></span>梯度<span class="legend-dot green"></span>更新</div></div>
+      <div class="network-wrap"><svg id="network" viewBox="0 0 900 450" role="group" aria-label="可点击的三层神经网络"></svg></div>
+      <div class="signal-summary"><span id="direction-label">信号准备就绪</span><span id="direction-description">点击节点或连接线，查看它的计算。</span></div>
+      <div class="metrics"><div><span>目标 t</span><strong id="metric-target">0.8000</strong></div><div><span>预测 a⁽³⁾</span><strong id="metric-prediction">—</strong></div><div><span>平方误差 J</span><strong id="metric-loss">—</strong></div><div><span>已完成更新</span><strong id="metric-epoch">0 <small>次</small></strong></div></div>
+      <div class="playback"><button id="play" class="primary" aria-label="播放传播动画"><span id="play-icon" aria-hidden="true">▶</span><span id="play-label">播放全过程</span></button><button id="previous" class="control" aria-label="上一步">上一步</button><button id="next" class="control">下一步</button><button id="reset" class="subtle">重置实验</button><label class="speed-control">速度<select id="speed" aria-label="播放速度"><option value="2800">慢速</option><option value="1800" selected>标准</option><option value="900">快速</option></select></label></div>
+      <div class="timeline" id="timeline" role="group" aria-label="传播步骤"></div>
+      <p class="keyboard-note">空格：播放 / 暂停　　方向键：前后切换　　点击任意步骤可回看</p>
+    </div>
+
+    <aside class="explain-panel panel"><div class="explain-top"><span class="step-counter" id="step-counter">步骤 01 / 10</span><span class="type-badge" id="type-badge">前向传播</span></div><h2 id="explain-title">把输入送入网络</h2><p id="stage-description"></p><div class="formula" id="stage-formula"></div><div id="numerical-example" class="numerical-example"></div><div class="inspector"><div class="inspector-heading"><h3 id="inspect-title">计算细节</h3><span class="small-label">点击图中元素切换</span></div><div id="inspect-body"></div></div><div class="teaching-note" id="teaching-note"></div></aside>
+  </section>
+
+  <section class="experiment-grid" aria-label="实验参数和学习曲线">
+    <div class="panel settings-panel"><div class="section-heading"><div><p class="eyebrow">动手试一试</p><h2>改变条件，重新传播</h2></div><span class="small-label">修改后从本轮输入重新开始</span></div><div class="settings-grid"><label>输入 p₁<output id="p1-value"></output><input id="p1" type="range" min="-1" max="1" step="0.05" value="0.6"></label><label>输入 p₂<output id="p2-value"></output><input id="p2" type="range" min="-1" max="1" step="0.05" value="-0.4"></label><label>目标 t<output id="target-value"></output><input id="target" type="range" min="-1" max="1" step="0.05" value="0.8"></label><label>学习率 μ<output id="rate-value"></output><input id="rate" type="range" min="0.01" max="1" step="0.01" value="0.1"></label></div><div class="settings-bottom"><label>隐藏层激活<select id="activation"><option value="sigmoid">Sigmoid</option><option value="tanh">Tanh</option><option value="relu">ReLU</option></select></label><label class="switch-label"><input type="checkbox" id="show-values" checked>显示数值</label><button id="next-round" class="primary outline">计算下一轮</button></div><p class="settings-note">输出层使用线性激活。修改输入、目标或隐藏层激活会恢复初始参数，以便比较；仅调整学习率会保留已训练的参数。</p></div>
+    <div class="panel loss-panel"><div class="section-heading"><div><p class="eyebrow">一次更新的结果</p><h2>损失能否下降？</h2></div><strong id="loss-trend" class="loss-trend">等待第一次更新</strong></div><svg id="loss-chart" viewBox="0 0 450 170" role="img" aria-label="损失随参数更新次数变化的曲线"></svg><p id="loss-caption">完成最后一步后，在曲线上比较更新前后的损失。</p></div>
+  </section>
+
+  <section class="panel parameter-panel"><details id="parameters"><summary><span><span class="eyebrow">展开检查</span><strong>权重、偏置与梯度矩阵</strong></span><span class="small-label">共 20 个可训练参数</span></summary><div id="parameter-tables"></div></details></section>
+
+  <section class="notes-grid"><article><span class="note-symbol">s</span><h3>敏感度传递的是什么？</h3><p>s⁽ᵐ⁾ = ∂J/∂n⁽ᵐ⁾，描述这一层净输入的微小变化，会怎样影响最终损失。它是梯度信息，不是再次输入数据。</p></article><article><span class="note-symbol">Wᵀ</span><h3>为什么要乘权重转置？</h3><p>前向时，每个下一层单元汇总本层输出；反向时，本层单元汇总它对所有下一层单元的影响，因此沿连接反向求和。</p></article><article><span class="note-symbol">∇</span><h3>先算完，再一起更新</h3><p>本轮的所有敏感度和梯度，必须使用同一组前向传播权重。完成全部计算后，才能统一更新参数。</p></article></section>
+  <footer><span class="footer-identity"><img src="assets/nwpu_round_blue_trans.png" alt="">智能信号处理与机器学习基础 · 深度神经网络</span><span>西北工业大学航海学院 · 主讲：石栋元</span><span>PART 03 · J = ‖a − t‖²，未乘 1/2</span></footer>
+</main>
+</body></html>
